@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { View, ScrollView, ActivityIndicator, Linking, Pressable } from 'react-native';
+import { View, ActivityIndicator, Linking, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight, Milk, SunMoon, UserCog } from 'lucide-react-native';
 import { Text } from '@/src/components/ui/Text';
 import { API_URL, mobileApiClient } from '@/src/lib/apiClient';
-import { Button, Card, FormError, PageHeader, TextField, useToast } from '@/src/components/ui';
+import { Button, Card, FormError, KeyboardAwareScrollView, PageHeader, TextField, useToast } from '@/src/components/ui';
 import { DeleteAccountCard } from '@/src/components/DeleteAccountCard';
 import { DataSyncCard } from '@/src/components/settings/DataSyncCard';
 import { ThemePicker } from '@/src/components/settings/ThemePicker';
@@ -50,7 +50,7 @@ function SettingsScreenContent() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-surface" contentContainerClassName="gap-5 p-4 pb-10" keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView className="flex-1 bg-surface" contentContainerClassName="gap-5 p-4 pb-10" keyboardShouldPersistTaps="handled">
       <PageHeader title="Settings" subtitle="Farm preferences and your account." />
 
       <Card className="gap-4">
@@ -108,6 +108,6 @@ function SettingsScreenContent() {
           Privacy Policy
         </Text>
       </Text>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

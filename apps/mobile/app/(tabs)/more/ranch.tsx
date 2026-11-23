@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { View, ScrollView, Pressable } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { AlertTriangle, Sprout, Check } from 'lucide-react-native';
 import { Text } from '@/src/components/ui/Text';
 import { useSession } from '@/src/context/AuthContext';
-import { Button, Card, FormError, PageHeader, TextField } from '@/src/components/ui';
+import { Button, Card, FormError, KeyboardAwareScrollView, PageHeader, TextField } from '@/src/components/ui';
 import { colors } from '@/src/theme';
 
 // Mirrors apps/web/src/app/dashboard/ranches/page.tsx — creating a ranch
@@ -41,7 +41,7 @@ export default function NewRanchScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-surface" contentContainerClassName="gap-5 p-4 pb-10" keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView className="flex-1 bg-surface" contentContainerClassName="gap-5 p-4 pb-10" keyboardShouldPersistTaps="handled">
       <PageHeader title="Create a New Ranch" subtitle="Start a fresh ranch workspace and switch your account to it." />
       <Card className="gap-4">
         <View className="flex-row items-center gap-3">
@@ -72,6 +72,6 @@ export default function NewRanchScreen() {
         </Pressable>
         <Button label="Create Ranch" size="lg" loading={loading} disabled={!understood} onPress={handleCreate} />
       </Card>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }

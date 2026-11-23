@@ -41,6 +41,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Keep production builds reliable on modest CI runners and Windows dev machines.
+  experimental: {
+    cpus: 2,
+  },
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
   // Dev-only: Next blocks dev assets/HMR for any origin but localhost, so

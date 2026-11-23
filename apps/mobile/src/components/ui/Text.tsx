@@ -1,5 +1,6 @@
 import { createContext, use, forwardRef } from 'react';
 import { Text as RNText, TextInput as RNTextInput, type TextProps, type TextInputProps } from 'react-native';
+import { useKeyboardAwareFocus } from './KeyboardAwareScrollView';
 import { fonts } from '@/src/theme';
 
 // Plus Jakarta Sans for every text. Android can't make a custom font bold by
@@ -34,6 +35,7 @@ export function Text({ className, style, ...props }: TextProps & { className?: s
   );
 }
 
-export const TextInput = forwardRef<RNTextInput, TextInputProps & { className?: string }>(function TextInput({ style, ...props }, ref) {
-  return <RNTextInput ref={ref} style={[style, { fontFamily: fonts.regular }]} {...props} />;
+export const TextInput = forwardRef<RNTextInput, TextInputProps & { className?: string }>(function TextInput({ style, onFocus, ...props }, ref) {
+  const handleFocus = useKeyboardAwareFocus(onFocus);
+  return <RNTextInput ref={ref} style={[style, { fontFamily: fonts.regular }]} onFocus={handleFocus} {...props} />;
 });

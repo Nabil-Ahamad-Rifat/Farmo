@@ -4,6 +4,7 @@ export { Card, CardHeader, PageHeader, FormError } from './Card';
 export { Badge, Chips, ToggleChip, SearchInput, type Tone, type ChipItem } from './Controls';
 export { FeedbackProvider, useToast, useConfirm } from './Feedback';
 export { FormModal, FormFooter } from './FormModal';
+export { KeyboardAwareScrollView } from './KeyboardAwareScrollView';
 export { TextField, FieldLabel } from './TextField';
 export { ChipGroup, type ChipOption } from './ChipGroup';
 export { SelectField, type SelectOption } from './SelectModal';
