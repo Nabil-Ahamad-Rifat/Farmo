@@ -1,10 +1,9 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import AuthShell from '@/components/auth/AuthShell';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 function GoogleIcon() {
   return (
@@ -18,10 +17,14 @@ function GoogleIcon() {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [form, setForm] = useState({ name: '', email: '', password: '', tenantName: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [devVerificationUrl, setDevVerificationUrl] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -33,22 +36,94 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (response.ok) {
-        router.push('/dashboard');
-        router.refresh();
-      } else {
-        const data = await response.json();
-        setError(data.error || 'Failed to create farm account');
-      }
-    } catch {
-      setError('An unexpected error occurred. Please try again.');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to start account registration');
+      setSubmittedEmail(form.email.trim().toLowerCase());
+      setDevVerificationUrl(typeof data.devVerificationUrl === 'string' ? data.devVerificationUrl : '');
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
   }
 
+  async function resendVerification() {
+    setError('');
+    setResendMessage('');
+    setResending(true);
+    try {
+      const response = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: submittedEmail }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not resend verification email');
+      setDevVerificationUrl(typeof data.devVerificationUrl === 'string' ? data.devVerificationUrl : '');
+      setResendMessage(data.message || 'If an account is awaiting verification, a new link will be sent.');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setResending(false);
+    }
+  }
+
   return (
     <AuthShell>
+      {submitted ? (
+        <div className="mt-8 text-center" aria-live="polite">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-brand-200 bg-brand-50">
+            <CheckCircle2 className="h-7 w-7 text-brand-700" />
+          </div>
+          <h1 className="mt-4 text-xl font-bold text-ink">Verify your email</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            We sent a verification link to <span className="font-medium text-ink">{submittedEmail}</span>. Open it to finish creating your account.
+          </p>
+          {devVerificationUrl ? (
+            <>
+              <p className="mt-3 text-xs text-amber-700">Email is not configured on this development server.</p>
+              <a
+                href={devVerificationUrl}
+                className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-control bg-ink px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-navy-700"
+              >
+                Open Verification Page
+              </a>
+            </>
+          ) : (
+            <p className="mt-3 text-xs text-slate-500">The link expires in 1 hour. Check your spam folder if it does not arrive.</p>
+          )}
+          {error && (
+            <div className="mt-4 rounded-control border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700">
+              {error}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={resendVerification}
+            disabled={resending}
+            className="mt-5 h-11 w-full rounded-control border border-line bg-white px-4 text-sm font-semibold text-ink shadow-sm hover:bg-slate-50 disabled:opacity-50"
+          >
+            {resending ? 'Sending...' : 'Resend verification email'}
+          </button>
+          {resendMessage ? <p className="mt-3 text-sm text-slate-500">{resendMessage}</p> : null}
+          <p className="mt-6 text-sm text-slate-500">
+            Already verified? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Sign in</Link>
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSubmitted(false);
+              setResendMessage('');
+              setError('');
+            }}
+            className="mt-4 text-sm font-semibold text-slate-600 hover:text-ink"
+          >
+            Use a different email
+          </button>
+        </div>
+      ) : (
+        <>
 
         <h1 className="mt-6 text-2xl font-bold tracking-tight text-ink">Create your account</h1>
         <p className="mt-1 text-sm text-slate-500">Set up your farm in a minute. You can add workers, animals and customers after.</p>
@@ -140,7 +215,7 @@ export default function RegisterPage() {
             type="submit"
             disabled={loading}
           >
-            {loading ? 'Creating Account...' : 'Get Started'}
+            {loading ? 'Sending...' : 'Send Verification Email'}
             {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
@@ -151,6 +226,8 @@ export default function RegisterPage() {
             Sign in
           </Link>
         </p>
+        </>
+      )}
       </AuthShell>
   );
 }

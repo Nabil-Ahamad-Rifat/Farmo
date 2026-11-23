@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/src/components/ui/Text';
-import { isGoogleSignInConfigured, useGoogleAuthRequest } from '@/src/lib/googleAuth';
+import { getNativeGoogleIdToken, isGoogleSignInConfigured, useGoogleAuthRequest } from '@/src/lib/googleAuth';
 import { useSession } from '@/src/context/AuthContext';
 
 interface Props {
@@ -24,6 +24,9 @@ export function GoogleSignInButton({ onError }: Props) {
         </Text>
       </View>
     );
+  }
+  if (Platform.OS === 'android') {
+    return <GoogleSignInButtonAndroid onError={onError} />;
   }
   return <GoogleSignInButtonInner onError={onError} />;
 }
@@ -71,18 +74,50 @@ function GoogleSignInButtonInner({ onError }: Props) {
     }
   }
 
+  return <GoogleButton onPress={handlePress} disabled={!request || loading} busy={loading || !request} />;
+}
+
+function GoogleSignInButtonAndroid({ onError }: Props) {
+  const { signInWithGoogle } = useSession();
+  const [loading, setLoading] = useState(false);
+
+  async function handlePress() {
+    onError('');
+    setLoading(true);
+    try {
+      const idToken = await getNativeGoogleIdToken();
+      if (idToken) await signInWithGoogle(idToken);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Google sign-in could not be completed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return <GoogleButton onPress={handlePress} disabled={loading} busy={loading} />;
+}
+
+function GoogleButton({
+  onPress,
+  disabled,
+  busy,
+}: {
+  onPress: () => void;
+  disabled: boolean;
+  busy: boolean;
+}) {
   return (
     <Pressable
-      disabled={!request || loading}
-      onPress={handlePress}
+      disabled={disabled}
+      onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Continue with Google"
-      accessibilityState={{ disabled: !request || loading, busy: loading || !request }}
+      accessibilityState={{ disabled, busy }}
       className="h-12 flex-row items-center justify-center gap-2 rounded-control border border-line bg-white px-4 disabled:opacity-60"
     >
       <GoogleMark />
       <Text className="text-sm font-semibold text-ink">Continue with Google</Text>
-      {loading || !request ? <ActivityIndicator size="small" color="#5f6368" /> : null}
+      {busy ? <ActivityIndicator size="small" color="#5f6368" /> : null}
     </Pressable>
   );
 }

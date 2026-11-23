@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "db:check": "node scripts/check-db.mjs",
+    "test": "vitest run",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate"

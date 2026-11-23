@@ -36,6 +36,7 @@ const TTL = [
   ['IdempotencyKey', 'createdAt', 7 * DAY], // replays of offline entries happen within days
   ['RefreshToken', 'expiresAt', 0],
   ['PasswordResetToken', 'createdAt', DAY], // links last 30 minutes
+  ['PendingRegistration', 'expiresAt', 0],
   ['RateLimit', 'expiresAt', 0],
   ['RevokedSession', 'expiresAt', 0],
   ['ImportStage', 'expiresAt', 0],

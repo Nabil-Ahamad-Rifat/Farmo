@@ -2,85 +2,95 @@ import { NextRequest, NextResponse } from 'next/server';
 import { registerSchema } from '@farm/shared-validation';
 import { db } from '@/lib/db';
 import { hashPassword } from '@/lib/auth/password';
-import { signToken } from '@/lib/auth/jwt';
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/rate-limit';
-import { isMobileClient } from '@/lib/auth/clientType';
-import { issueRefreshToken, MOBILE_ACCESS_TOKEN_TTL } from '@/lib/auth/refreshToken';
+import {
+  createEmailVerificationToken,
+  getEmailVerificationAppUrl,
+  sendEmailVerification,
+} from '@/lib/auth/email-verification';
+
+const EMAIL_LIMIT_WINDOW = 15 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
-  const ip = getClientIp(req);
-  if (!(await checkRateLimit(`register:${ip}`, 10, 60 * 60 * 1000))) {
-    return tooManyRequests('Too many accounts created from this network. Please try again later.');
-  }
+  try {
+    const ip = getClientIp(req);
+    if (!(await checkRateLimit(`register:${ip}`, 10, 60 * 60 * 1000))) {
+      return tooManyRequests('Too many registration attempts from this network. Please try again later.');
+    }
 
-  const parsed = registerSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const message = issue?.path[0] === 'password'
-      ? 'Password must be at least 8 characters'
-      : 'Name, a valid email, and password are required';
-    return NextResponse.json({ error: message }, { status: 400 });
-  }
-  const { name, email, password, tenantName } = parsed.data;
+    const parsed = registerSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const message = issue?.path[0] === 'password'
+        ? 'Password must be at least 8 characters'
+        : 'Name, a valid email, and password are required';
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
 
-  const existingUser = await db.user.findUnique({ where: { email } });
-  if (existingUser) {
-    // Don't say the email is taken: that would confirm who has an account.
-    return NextResponse.json({ error: 'Could not create an account with these details' }, { status: 409 });
-  }
+    const { name, email, password, tenantName } = parsed.data;
+    if (!(await checkRateLimit(`register-email:${email}`, 3, EMAIL_LIMIT_WINDOW))) {
+      return tooManyRequests('Too many verification requests for this email. Please try again later.');
+    }
 
-  const hashedPassword = await hashPassword(password);
+    const appUrl = getEmailVerificationAppUrl(req.nextUrl.origin);
+    if (!appUrl) {
+      console.error('Email verification is unavailable: configure NEXT_PUBLIC_APP_URL and an email service.');
+      return NextResponse.json({ error: 'Email verification is temporarily unavailable. Please try again later.' }, { status: 503 });
+    }
 
-  const { tenant, user } = await db.$transaction(async (tx) => {
-    const tenant = await tx.tenant.create({
-      data: { name: tenantName || `${name.split(' ')[0]}'s Farm` },
-    });
+    if (await db.user.findUnique({ where: { email }, select: { id: true } })) {
+      return NextResponse.json({ error: 'Could not create an account with these details' }, { status: 409 });
+    }
 
-    const user = await tx.user.create({
-      data: {
+    const hashedPassword = await hashPassword(password);
+    const { token, tokenHash, expiresAt } = createEmailVerificationToken();
+    await db.pendingRegistration.upsert({
+      where: { email },
+      create: {
         name,
         email,
         password: hashedPassword,
-        role: 'owner',
-        tenantId: tenant.id,
+        tenantName,
+        tokenHash,
+        expiresAt,
+      },
+      update: {
+        name,
+        password: hashedPassword,
+        tenantName,
+        tokenHash,
+        expiresAt,
+        used: false,
       },
     });
 
-    return { tenant, user };
-  });
+    const verificationUrl = `${appUrl}/verify-email?token=${token}`;
+    let sent: boolean;
+    try {
+      sent = await sendEmailVerification(email, verificationUrl);
+    } catch (err) {
+      console.error('Verification email delivery failed:', err);
+      return NextResponse.json({ error: 'Verification email could not be sent. Please try again later.' }, { status: 503 });
+    }
+    if (sent) {
+      return NextResponse.json(
+        { message: 'Check your email for a verification link. It expires in 1 hour.' },
+        { status: 202 }
+      );
+    }
 
-  const mobile = isMobileClient(req);
-  const token = signToken(
-    {
-      userId: user.id,
-      tenantId: tenant.id,
-      role: user.role,
-      email: user.email,
-      name: user.name,
-      tv: user.tokenVersion ?? 0,
-    },
-    mobile ? MOBILE_ACCESS_TOKEN_TTL : undefined
-  );
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`\n=== EMAIL VERIFICATION LINK (dev mode) ===\n${verificationUrl}\n===========================================\n`);
+      return NextResponse.json({
+        message: 'Email is not configured on this development server.',
+        devVerificationUrl: `/verify-email?token=${token}`,
+      }, { status: 202 });
+    }
 
-  const responseBody: Record<string, unknown> = {
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
-    tenant,
-  };
-
-  if (mobile) {
-    responseBody.accessToken = token;
-    responseBody.refreshToken = await issueRefreshToken(user.id, req.headers.get('user-agent'));
+    console.error('Verification email was not accepted by the configured email service.');
+    return NextResponse.json({ error: 'Verification email could not be sent. Please try again later.' }, { status: 503 });
+  } catch (err) {
+    console.error('Registration error:', err);
+    return NextResponse.json({ error: 'Could not start account registration. Please try again later.' }, { status: 500 });
   }
-
-  const response = NextResponse.json(responseBody, { status: 201 });
-
-  response.cookies.set('token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7, // 7 days
-  });
-
-  return response;
 }

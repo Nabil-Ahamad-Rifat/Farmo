@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { Platform } from 'react-native';
 
 // Required once per app for the auth session's browser popup/tab to close
@@ -16,7 +17,7 @@ const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 export const isGoogleSignInConfigured = Boolean(
   Platform.select({
     ios: GOOGLE_IOS_CLIENT_ID,
-    android: GOOGLE_ANDROID_CLIENT_ID,
+    android: GOOGLE_ANDROID_CLIENT_ID && GOOGLE_WEB_CLIENT_ID,
     default: GOOGLE_WEB_CLIENT_ID,
   })
 );
@@ -31,4 +32,27 @@ export function useGoogleAuthRequest() {
     webClientId: GOOGLE_WEB_CLIENT_ID,
     selectAccount: true,
   });
+}
+
+let nativeGoogleSignInConfigured = false;
+
+export async function getNativeGoogleIdToken(): Promise<string | null> {
+  if (!GOOGLE_ANDROID_CLIENT_ID || !GOOGLE_WEB_CLIENT_ID) {
+    throw new Error('Google sign-in is not configured for this Android build.');
+  }
+
+  if (!nativeGoogleSignInConfigured) {
+    GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+    nativeGoogleSignInConfigured = true;
+  }
+
+  await GoogleSignin.hasPlayServices();
+  const response = await GoogleSignin.signIn();
+  if (response.type !== 'success') return null;
+
+  if (!response.data.idToken) {
+    throw new Error('Google did not return a usable credential. Please try again.');
+  }
+
+  return response.data.idToken;
 }

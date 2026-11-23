@@ -98,8 +98,9 @@ database user সক্রিয় কি না দেখুন। Password-এ `
      `DATABASE_URL`-ও Atlas URL করুন: Next.js development-এ `.env.local`,
      `.env`-এর চেয়ে আগে পড়ে। `.env.local`-এ `127.0.0.1` থাকলে app Atlas নয়,
      computer-এর নিজের local MongoDB-তে connect করার চেষ্টা করবে।
-6. Atlas database-এ schema ও app-এর প্রয়োজনীয় index তৈরি করুন। Repository
-   root-এ command চালান:
+6. Atlas database-এ schema ও app-এর প্রয়োজনীয় index তৈরি করুন। নতুন
+   PendingRegistration schema-সহ code deploy-এর সময়ও এই command চালাতে হবে।
+   Repository root-এ command চালান:
 
    ```powershell
    npm exec --workspace=apps/web -- prisma db push
@@ -225,19 +226,33 @@ paste করুন; `.env`-এর মতো quotation mark দেবেন ন�
     `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` এবং
     `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`-এর respective Google Cloud client ID-এর
     সঙ্গে মিলতে হবে; Android ও Web client একই Google Cloud project-এ থাকতে
-    হবে। App IDs build-এর সময় EAS-এ যায়; backend audience check-এর জন্য
-    Vercel-এও client IDs লাগে। Profile-এ IDs বদলালে নতুন APK build করুন।
+    হবে। `development`, `preview`, ও `production`—যে EAS profile দিয়ে build
+    করবেন, সেটিতে দুইটি `EXPO_PUBLIC_...` ID থাকতে হবে। App IDs build-এর সময়
+    EAS-এ যায়; backend audience check-এর জন্য Vercel-এও client IDs লাগে।
+    Profile-এ IDs বদলালে নতুন APK build করুন।
+    Android app native Google sign-in ব্যবহার করে; ID token Web client ID-এর
+    জন্য তৈরি হয়, আর Android client-এ app package ও EAS signing key-এর সঠিক
+    SHA-1 fingerprint থাকতে হবে। Native sign-in পরিবর্তন পেতে নতুন APK build
+    করে install করুন—শুধু OTA update যথেষ্ট নয়।
   - **Web Google login-ও চালালে** `GOOGLE_CLIENT_SECRET` যোগ করুন।
     `GOOGLE_IOS_CLIENT_ID` iOS native login চালু করলে যোগ করুন।
   - Android OAuth setup-এ app-এর package name `com.farmmanager.app` এবং
     EAS signing key-এর SHA-1 fingerprint Google Cloud-এ configure থাকতে হবে।
     Google Cloud OAuth credentials-এর type ও package/SHA-1 মিলতে হবে।
-- Password reset email: Gmail/SMTP হলে `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`;
+- Email verification ও password reset email: Gmail/SMTP হলে `SMTP_USER`,
+  `SMTP_PASS`, `SMTP_FROM`;
   Gmail-এর সাধারণ password নয়, App Password ব্যবহার করুন।
 - Resend হলে `RESEND_API_KEY`, `RESEND_FROM_EMAIL` এবং verified domain লাগবে।
-- Password reset চেষ্টা করলে mail service বা production app URL configure না
-  থাকলে web ও mobile-এ এখন স্পষ্ট error দেখাবে। Configure করার পর Vercel-এ
-  redeploy দিয়ে web এবং phone—দুই জায়গা থেকেই reset link পরীক্ষা করুন।
+- Production-এ `NEXT_PUBLIC_APP_URL`-এ HTTPS website URL দিন। Email service বা
+  app URL configure না থাকলে নতুন email/password registration verification
+  link পাঠাবে না এবং স্পষ্ট error দেবে।
+- Deploy-এর পর registration পরীক্ষা করতে test email/password account তৈরি করুন।
+  Mailbox-এর link খুললে আগে **Verify email** চাপতে হবে; শুধু link খোলা account
+  activate করে না। Verify শেষ হলে web বা phone app-এ ফিরে sign in করুন।
+  Phone-এ signup করলে একই email link ফোনের browser-এ খুলে verify করে app-এ
+  ফিরে sign in করুন। Google-এর verified email দিয়ে signup-এ আলাদা link লাগে না।
+- SMTP/Resend ও production app URL configure করার পর web এবং phone—দুই জায়গা
+  থেকেই signup verification, resend, এবং password reset পরীক্ষা করুন।
 - Cloudflare site-এর সামনে configure না করা পর্যন্ত `TRUST_CLOUDFLARE` ফাঁকা
   রাখুন।
 
@@ -279,8 +294,9 @@ settings-এ Root Directory `apps/web` আছে কি না নিশ্চ�
    আসে কি না দেখুন।
 3. Login page খুলে দেখুন। Atlas-এ আগে থেকেই user থাকলে সেই account দিয়ে
    login করুন।
-4. Registration পরীক্ষা করতে হলে কেবল test account ব্যবহার করুন। Register
-   করলে Atlas database-এ আসল user ও farm record লেখা হবে।
+4. Registration পরীক্ষা করতে হলে কেবল test email ব্যবহার করুন। Verification
+   না হওয়া পর্যন্ত user ও farm record তৈরি হয় না; inbox-এর link খুলে
+   **Verify email** চাপার পর web বা phone app-এ ফিরে sign in করুন।
 5. Test farm-এ cow/customer record যোগ করুন, page reload করে record আছে কি
    না দেখুন। Cow photo upload করে তা পুনরায় load হয় কি না পরীক্ষা করুন।
    ছবিও `DATABASE_URL`-এর Atlas database-এর `AnimalPhoto` collection-এ
@@ -336,12 +352,14 @@ iPhone app build করে না; Expo EAS করে।
    - Keyboard খুলে login ও form-এর শেষ input-গুলো দেখা/স্ক্রল করা যায় কি না।
    - Animal, sale, dues, customer/supplier, এবং expense-এর create/edit flow।
    - App বন্ধ করে আবার খুললে login ও saved data ঠিক থাকে কি না।
-6. Play Store-এর জন্য production Android build:
+6. Play Store-এর জন্য production Android App Bundle (AAB) build:
 
    ```powershell
    npx eas-cli@latest build --profile production --platform android
    ```
 
+   Production profile Play Store-এ upload-এর উপযোগী AAB তৈরি করে; ফোনে
+   সরাসরি install করে পরীক্ষা করতে `preview` profile-এর APK ব্যবহার করুন।
    Store-এ প্রকাশ করতে Google Play Developer account, Play Console-এ তৈরি
    app, এবং signing/submission credentials লাগবে। `apps/mobile/eas.json`-এর
    Android submit settings placeholder থাকতে পারে—submit করার আগে সেগুলো
