@@ -20,6 +20,7 @@ import { fetchVersionInfo, isVersionBelow } from '@/src/lib/version';
 import { FeedbackProvider } from '@/src/components/ui/Feedback';
 import { AppHeader } from '@/src/components/shell/AppHeader';
 import { colors } from '@/src/theme';
+import { ThemeProvider, useThemeMode } from '@/src/context/ThemeContext';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -35,15 +36,26 @@ export default function RootLayout() {
   const fontsReady = fontsLoaded || !!fontError;
 
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent fontsReady={fontsReady} />
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+function AppContent({ fontsReady }: { fontsReady: boolean }) {
+  const { resolvedTheme } = useThemeMode();
+  return (
+    <>
+      <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
       <SplashScreenController ready={fontsReady} />
       {fontsReady ? (
         <FeedbackProvider>
           <AppGate />
         </FeedbackProvider>
       ) : null}
-    </AuthProvider>
+    </>
   );
 }
 
@@ -73,9 +85,15 @@ const DETAIL_SCREENS = ['animal/[id]', 'worker/[id]', 'customer/[id]', 'supplier
 
 function RootNavigator() {
   const { user } = useSession();
+  const { resolvedTheme } = useThemeMode();
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: resolvedTheme === 'dark' ? colors.navy950 : colors.surface },
+      }}
+    >
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="(tabs)" />
         {DETAIL_SCREENS.map((name) => (

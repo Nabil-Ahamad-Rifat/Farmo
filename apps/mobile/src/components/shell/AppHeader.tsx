@@ -8,6 +8,7 @@ import { useOfflineBanner } from '@/src/lib/sync';
 import { onQueued } from '@/src/lib/syncStore';
 import { useToast } from '@/src/components/ui/Feedback';
 import { useSession } from '@/src/context/AuthContext';
+import { useThemeMode } from '@/src/context/ThemeContext';
 import { colors } from '@/src/theme';
 import { FarmBadge } from './Brand';
 
@@ -19,8 +20,10 @@ import { FarmBadge } from './Brand';
 export function AppHeader({ back }: { back?: boolean }) {
   const insets = useSafeAreaInsets();
   const { farmName } = useSession();
+  const { resolvedTheme } = useThemeMode();
+  const dark = resolvedTheme === 'dark';
   return (
-    <View className="bg-navy-900" style={{ paddingTop: insets.top }}>
+    <View className={dark ? 'bg-navy-900' : 'border-b border-line bg-white'} style={{ paddingTop: insets.top }}>
       <View className="h-14 flex-row items-center gap-2 px-4">
         {back ? (
           <Pressable
@@ -29,10 +32,10 @@ export function AppHeader({ back }: { back?: boolean }) {
             accessibilityLabel="Back"
             className="-ml-2 h-11 w-11 items-center justify-center rounded-control"
           >
-            <ArrowLeft size={20} color={colors.white} />
+            <ArrowLeft size={20} color={dark ? colors.white : colors.ink} />
           </Pressable>
         ) : null}
-        <FarmBadge name={farmName} />
+        <FarmBadge name={farmName} dark={dark} />
       </View>
       <OfflineBanner />
     </View>
@@ -48,6 +51,7 @@ let lastQueuedToast = 0;
 function OfflineBanner() {
   const { online, staleSince, syncing, pending } = useOfflineBanner();
   const toast = useToast();
+  const { resolvedTheme } = useThemeMode();
 
   // A form saved while offline: replace its "saved" toast with what really happened.
   useEffect(
@@ -65,7 +69,7 @@ function OfflineBanner() {
   if (online && syncing && pending > 0) {
     return (
       <View className="flex-row items-center gap-2 bg-sky-100 px-4 py-1.5" accessibilityRole="alert">
-        <RefreshCw size={13} color={colors.sky700} />
+        <RefreshCw size={13} color={resolvedTheme === 'dark' ? '#7dd3fc' : colors.sky700} />
         <Text className="text-xs font-semibold text-sky-800">Uploading {pending}…</Text>
       </View>
     );
@@ -75,7 +79,7 @@ function OfflineBanner() {
   if (pending > 0) parts.push(`${pending} waiting to upload`);
   return (
     <View className="flex-row items-center gap-2 bg-amber-100 px-4 py-1.5" accessibilityRole="alert">
-      <CloudOff size={13} color={colors.amber700} />
+      <CloudOff size={13} color={resolvedTheme === 'dark' ? '#fcd34d' : colors.amber700} />
       <Text className="flex-1 text-xs font-semibold text-amber-900">{parts.join(' · ')}</Text>
     </View>
   );

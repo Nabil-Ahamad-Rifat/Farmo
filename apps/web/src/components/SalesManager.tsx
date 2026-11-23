@@ -4,7 +4,7 @@ import { useConfirm, useToast } from '@/components/ui/Feedback';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Trash2, Edit3, Wallet, HandCoins, AlertCircle, FileText, Users, Milk } from 'lucide-react';
+import { Plus, Search, Trash2, Edit3, Wallet, HandCoins, AlertCircle, FileText, Users, Milk, CalendarDays, SlidersHorizontal, ArrowRight } from 'lucide-react';
 import type { Cow, Sale } from '@farm/shared-types';
 import { webApiClient } from '@farm/api-client';
 import { LIST_PERIODS, inListPeriod, type ListPeriod } from '@farm/business-logic';
@@ -19,6 +19,7 @@ import {
   tk,
   fmtDate,
   litres,
+  todayStr,
 } from '@/components/sales/shared';
 
 const STATUS_FILTERS = [
@@ -29,8 +30,8 @@ const STATUS_FILTERS = [
 ];
 
 const chip = (active: boolean) =>
-  `rounded-control px-3.5 py-2 text-xs font-semibold transition ${
-    active ? 'bg-ink text-white shadow-card' : 'border border-line bg-white text-slate-600 hover:bg-slate-50'
+  `rounded-full px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${
+    active ? 'sales-accent-bg bg-brand-700 text-white shadow-sm' : 'border border-line bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
   }`;
 
 export default function SalesManager({
@@ -53,7 +54,7 @@ export default function SalesManager({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
-  const [period, setPeriod] = useState<ListPeriod>('month');
+  const [period, setPeriod] = useState<ListPeriod>('today');
   const [modal, setModal] = useState<{ sale: Sale | null } | null>(null);
 
   async function handleDelete(sale: Sale) {
@@ -89,80 +90,152 @@ export default function SalesManager({
   const milk = filtered.filter((x) => x.saleType === 'milk');
   const milkLitres = milk.reduce((s, x) => s + (x.quantity ?? 0), 0);
   const milkAmount = milk.reduce((s, x) => s + x.amount, 0);
+  const periodLabel = LIST_PERIODS.find((item) => item.value === period)?.label ?? 'Today';
+  const periodTitle = period === 'today' ? "Today's" : period === '7d' ? 'Last 7 days' : period === 'month' ? 'This month' : period === 'lastmonth' ? 'Last month' : 'All-time';
+  const todayLabel = new Date(`${todayStr()}T12:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const noSalesToday = period === 'today' && !search.trim() && statusFilter === 'all' && typeFilter === 'all';
+  const showTodayEmpty = filtered.length === 0 && noSalesToday;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">Sales</h1>
-          <p className="mt-1 text-slate-500">Every sale with who bought, what, how much, and what is still due.</p>
+    <div className="space-y-7">
+      <section className="relative isolate overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-white via-white to-brand-50 px-5 py-6 shadow-card sm:px-7 sm:py-7">
+        <div className="pointer-events-none absolute -right-14 -top-20 -z-10 h-64 w-64 rounded-full border border-brand-200/70" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-brand-800 shadow-sm">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              {todayLabel}
+            </p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Sales & collections</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Daily sales</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+              Today&apos;s transactions, payments and customer balances — all in one place.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/dashboard/customers"
+              className="inline-flex h-11 items-center gap-2 rounded-control border border-line bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+              Customers & dues
+            </Link>
+            <button
+              type="button"
+              onClick={() => setModal({ sale: null })}
+              className="sales-accent-bg inline-flex h-11 items-center gap-2 rounded-control bg-brand-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Record sale
+            </button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href="/dashboard/customers"
-            className="inline-flex items-center gap-2 rounded-control border border-line bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-          >
-            <Users className="h-4 w-4" />
-            Customers & dues
+      </section>
+
+      <section aria-label={`${periodLabel} sales summary`} className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">Performance</p>
+            <h2 className="mt-0.5 text-lg font-bold tracking-tight text-ink">{periodTitle} summary</h2>
+          </div>
+          <span className="text-xs font-medium text-slate-500">{filtered.length} matching sale{filtered.length === 1 ? '' : 's'}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <SummaryCard label={`Sold ${period === 'today' ? 'today' : 'in period'}`} value={tk(sold)} Icon={Wallet} tone="slate" hint={`${filtered.length} sale${filtered.length === 1 ? '' : 's'}`} />
+          <SummaryCard
+            label={`Milk ${period === 'today' ? 'today' : 'sold'}`}
+            value={litres(milkLitres)}
+            Icon={Milk}
+            tone="slate"
+            hint={milkLitres > 0 ? `${tk(milkAmount)} · avg ${tk(Math.round((milkAmount / milkLitres) * 100) / 100)}/L` : 'No milk sales in this view'}
+          />
+          <SummaryCard label="Received on sales" value={tk(paid)} Icon={HandCoins} tone="emerald" hint={period === 'today' ? "Paid on today's sales" : 'Payments on these sales'} />
+          <Link href="/dashboard/customers" className="block">
+            <SummaryCard label="Outstanding customer dues" value={tk(totalDue)} Icon={AlertCircle} tone="red" hint="All-time balance · view customers →" />
           </Link>
-          <button
-            onClick={() => setModal({ sale: null })}
-            className="inline-flex items-center gap-2 rounded-control bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-700"
-          >
-            <Plus className="h-4 w-4" />
-            Record sale
-          </button>
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <SummaryCard label="Sold (filtered)" value={tk(sold)} Icon={Wallet} tone="slate" hint={`${filtered.length} sale${filtered.length === 1 ? '' : 's'}`} />
-        <SummaryCard
-          label="Milk sold"
-          value={litres(milkLitres)}
-          Icon={Milk}
-          tone="slate"
-          hint={milkLitres > 0 ? `${tk(milkAmount)} · avg ${tk(Math.round((milkAmount / milkLitres) * 100) / 100)}/L` : 'No milk sales in this view'}
-        />
-        <SummaryCard label="Received on these sales" value={tk(paid)} Icon={HandCoins} tone="emerald" />
-        <Link href="/dashboard/customers" className="block">
-          <SummaryCard label="Total due — all customers" value={tk(totalDue)} Icon={AlertCircle} tone="red" hint="View who owes →" />
-        </Link>
-      </div>
+      <section className="space-y-4 rounded-card border border-line bg-white p-4 shadow-card sm:p-5" aria-label="Filter sales">
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <SlidersHorizontal className="h-4 w-4 text-brand-700" aria-hidden="true" />
+          Find a sale
+        </div>
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="space-y-3">
+            <div>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Date range</p>
+              <div className="flex flex-wrap gap-2">
+                {LIST_PERIODS.map(({ value, label }) => (
+                  <button key={value} type="button" onClick={() => setPeriod(value)} aria-pressed={period === value} className={chip(period === value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Payment</p>
+                <div className="flex flex-wrap gap-2">
+                  {STATUS_FILTERS.map((s) => (
+                    <button key={s.value} type="button" onClick={() => setStatusFilter(s.value)} aria-pressed={statusFilter === s.value} className={chip(statusFilter === s.value)}>
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Customer type</p>
+                <div className="flex flex-wrap gap-2">
+                  {['all', 'regular', 'new'].map((t) => (
+                    <button key={t} type="button" onClick={() => setTypeFilter(t)} aria-pressed={typeFilter === t} className={`${chip(typeFilter === t)} capitalize`}>
+                      {t === 'all' ? 'All' : t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="relative w-full xl:max-w-sm">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Search sales"
+              placeholder="Search customer or cow tag..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-control border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-600/10"
+            />
+          </div>
+        </div>
+      </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {LIST_PERIODS.map(({ value, label }) => (
-          <button key={value} onClick={() => setPeriod(value)} aria-pressed={period === value} className={chip(period === value)}>
-            {label}
-          </button>
-        ))}
-        <span className="mx-1 h-6 w-px bg-slate-200" aria-hidden="true" />
-        {STATUS_FILTERS.map((s) => (
-          <button key={s.value} onClick={() => setStatusFilter(s.value)} className={chip(statusFilter === s.value)}>
-            {s.label}
-          </button>
-        ))}
-        <span className="mx-1 h-6 w-px bg-slate-200" aria-hidden="true" />
-        {['all', 'regular', 'new'].map((t) => (
-          <button key={t} onClick={() => setTypeFilter(t)} className={`${chip(typeFilter === t)} capitalize`}>
-            {t === 'all' ? 'All customers' : t}
-          </button>
-        ))}
-      </div>
-
-      <div className="relative max-w-md">
-        <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          aria-label="Search sales"
-          placeholder="Search by customer name or cow tag..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-control border border-line bg-white py-2.5 pl-10 pr-4 text-sm text-ink placeholder-slate-400 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10"
-        />
-      </div>
+      {showTodayEmpty && (
+        <div className="rounded-card border border-dashed border-brand-200 bg-brand-50/50 px-5 py-9 text-center sm:py-11">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm">
+            <CalendarDays className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h2 className="mt-4 text-base font-bold text-ink">No sales recorded today</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">Your daily view is ready. Record the first sale or browse previous transactions.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => setModal({ sale: null })} className="sales-accent-bg inline-flex h-10 items-center gap-2 rounded-control bg-brand-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-800">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Record a sale
+            </button>
+            <button type="button" onClick={() => setPeriod('all')} className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+              View all sales <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Phones: one card per sale, so amount, due and status are always visible. */}
+      {!showTodayEmpty && (
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-card border border-line bg-white shadow-card sm:hidden">
         {filtered.length === 0 ? (
           <li className="py-12 text-center text-sm text-slate-500">No sales match these filters.</li>
@@ -204,7 +277,9 @@ export default function SalesManager({
           })
         )}
       </ul>
+      )}
 
+      {!showTodayEmpty && (
       <div className="hidden overflow-x-auto rounded-card border border-line bg-white shadow-card sm:block">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
@@ -296,6 +371,7 @@ export default function SalesManager({
           </tbody>
         </table>
       </div>
+      )}
 
       {modal && (
         <SaleFormModal

@@ -12,6 +12,7 @@ import LogoutButton from '@/components/LogoutButton';
 import { BrandMark } from '@/components/ui/Brand';
 import { FeedbackProvider } from '@/components/ui/Feedback';
 import AutoRefresh from '@/components/AutoRefresh';
+import { ThemeToggleButton } from '@/components/ThemeControls';
 
 /** `owner`: hidden from managers (money reports, settings, team). */
 type NavLink = { href: string; label: string; icon: LucideIcon; owner?: boolean };
@@ -207,23 +208,29 @@ export default function DashboardShell({
             {where.group} <span className="px-1.5 text-slate-300">/</span>
             <span className="font-semibold text-ink">{where.label}</span>
           </p>
-          <p className="flex items-center gap-2 text-sm font-medium text-slate-500" suppressHydrationWarning>
-            <CalendarDays className="h-4 w-4" aria-hidden="true" /> {today}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-slate-500" suppressHydrationWarning>
+              <CalendarDays className="h-4 w-4" aria-hidden="true" /> {today}
+            </p>
+            <ThemeToggleButton />
+          </div>
         </header>
 
         {/* Phones and tablets: navy top bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 bg-navy-900 px-4 lg:hidden">
           <FarmBadge tenantName={tenantName} />
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-slate-200 hover:bg-white/10"
-          >
-            <Menu className="h-6 w-6" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <ThemeToggleButton inverse />
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              className="flex h-11 w-11 items-center justify-center rounded-control text-slate-200 hover:bg-white/10"
+            >
+              <Menu className="h-6 w-6" />
+            </button>
+          </div>
         </header>
 
         {/* Slide-out menu */}

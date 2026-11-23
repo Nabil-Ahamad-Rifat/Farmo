@@ -8,21 +8,77 @@
  * Tailwind turns each token into utilities: bg-brand-600, text-ink,
  * border-line, shadow-card, rounded-card, bg-navy-900...
  */
-@theme {
-  --color-ink: #0f172a;
-  --color-surface: #f6f8fa;
-  --color-line: #e2e8f0;
+@theme inline {
+  --color-ink: var(--app-ink);
+  --color-surface: var(--app-surface);
+  --color-line: var(--app-line);
 
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #047857;
-  --color-brand-700: #065f46;
-  --color-brand-800: #064e3b;
-  --color-brand-900: #022c22;
+  --color-white: var(--app-white);
+  --color-slate-50: var(--app-slate-50);
+  --color-slate-100: var(--app-slate-100);
+  --color-slate-200: var(--app-slate-200);
+  --color-slate-300: var(--app-slate-300);
+  --color-slate-400: var(--app-slate-400);
+  --color-slate-500: var(--app-slate-500);
+  --color-slate-600: var(--app-slate-600);
+  --color-slate-700: var(--app-slate-700);
+  --color-slate-800: var(--app-slate-800);
+  --color-slate-900: var(--app-slate-900);
+
+  --color-brand-50: var(--app-brand-50);
+  --color-brand-100: var(--app-brand-100);
+  --color-brand-200: var(--app-brand-200);
+  --color-brand-300: var(--app-brand-300);
+  --color-brand-400: var(--app-brand-400);
+  --color-brand-500: var(--app-brand-500);
+  --color-brand-600: var(--app-brand-600);
+  --color-brand-700: var(--app-brand-700);
+  --color-brand-800: var(--app-brand-800);
+  --color-brand-900: var(--app-brand-900);
+
+  --color-red-50: var(--app-red-50);
+  --color-red-100: var(--app-red-100);
+  --color-red-200: var(--app-red-200);
+  --color-red-400: var(--app-red-400);
+  --color-red-500: var(--app-red-500);
+  --color-red-600: var(--app-red-600);
+  --color-red-700: var(--app-red-700);
+  --color-red-800: var(--app-red-800);
+  --color-red-900: var(--app-red-900);
+
+  --color-amber-50: var(--app-amber-50);
+  --color-amber-100: var(--app-amber-100);
+  --color-amber-200: var(--app-amber-200);
+  --color-amber-400: var(--app-amber-400);
+  --color-amber-500: var(--app-amber-500);
+  --color-amber-600: var(--app-amber-600);
+  --color-amber-700: var(--app-amber-700);
+  --color-amber-800: var(--app-amber-800);
+  --color-amber-900: var(--app-amber-900);
+
+  --color-sky-50: var(--app-sky-50);
+  --color-sky-100: var(--app-sky-100);
+  --color-sky-200: var(--app-sky-200);
+  --color-sky-600: var(--app-sky-600);
+  --color-sky-700: var(--app-sky-700);
+  --color-sky-800: var(--app-sky-800);
+
+  --color-blue-50: var(--app-blue-50);
+  --color-blue-200: var(--app-blue-200);
+  --color-blue-700: var(--app-blue-700);
+  --color-emerald-50: var(--app-emerald-50);
+  --color-emerald-100: var(--app-emerald-100);
+  --color-indigo-50: var(--app-indigo-50);
+  --color-indigo-200: var(--app-indigo-200);
+  --color-indigo-700: var(--app-indigo-700);
+  --color-pink-50: var(--app-pink-50);
+  --color-pink-200: var(--app-pink-200);
+  --color-pink-700: var(--app-pink-700);
+  --color-violet-50: var(--app-violet-50);
+  --color-violet-100: var(--app-violet-100);
+  --color-violet-200: var(--app-violet-200);
+  --color-violet-700: var(--app-violet-700);
+  --color-violet-800: var(--app-violet-800);
 
   --color-navy-700: #1e293b;
   --color-navy-800: #131c2e;
@@ -37,15 +93,259 @@
   --shadow-pop: 0 24px 48px -12px rgb(15 23 42 / 0.28);
 }
 
+@layer base {
+  :root {
+    color-scheme: light;
+    --app-ink: #0f172a;
+    --app-surface: #f6f8fa;
+    --app-line: #e2e8f0;
+    --app-white: #ffffff;
+    --app-slate-50: #f8fafc;
+    --app-slate-100: #f1f5f9;
+    --app-slate-200: #e2e8f0;
+    --app-slate-300: #cbd5e1;
+    --app-slate-400: #94a3b8;
+    --app-slate-500: #64748b;
+    --app-slate-600: #475569;
+    --app-slate-700: #334155;
+    --app-slate-800: #1e293b;
+    --app-slate-900: #0f172a;
+    --app-brand-50: #ecfdf5;
+    --app-brand-100: #d1fae5;
+    --app-brand-200: #a7f3d0;
+    --app-brand-300: #6ee7b7;
+    --app-brand-400: #34d399;
+    --app-brand-500: #10b981;
+    --app-brand-600: #047857;
+    --app-brand-700: #065f46;
+    --app-brand-800: #064e3b;
+    --app-brand-900: #022c22;
+    --app-red-50: #fef2f2;
+    --app-red-100: #fee2e2;
+    --app-red-200: #fecaca;
+    --app-red-400: #f87171;
+    --app-red-500: #ef4444;
+    --app-red-600: #dc2626;
+    --app-red-700: #b91c1c;
+    --app-red-800: #991b1b;
+    --app-red-900: #7f1d1d;
+    --app-amber-50: #fffbeb;
+    --app-amber-100: #fef3c7;
+    --app-amber-200: #fde68a;
+    --app-amber-400: #fbbf24;
+    --app-amber-500: #f59e0b;
+    --app-amber-600: #d97706;
+    --app-amber-700: #b45309;
+    --app-amber-800: #92400e;
+    --app-amber-900: #78350f;
+    --app-sky-50: #f0f9ff;
+    --app-sky-100: #e0f2fe;
+    --app-sky-200: #bae6fd;
+    --app-sky-600: #0284c7;
+    --app-sky-700: #0369a1;
+    --app-sky-800: #075985;
+    --app-blue-50: #eff6ff;
+    --app-blue-200: #bfdbfe;
+    --app-blue-700: #1d4ed8;
+    --app-emerald-50: #ecfdf5;
+    --app-emerald-100: #d1fae5;
+    --app-indigo-50: #eef2ff;
+    --app-indigo-200: #c7d2fe;
+    --app-indigo-700: #4338ca;
+    --app-pink-50: #fdf2f8;
+    --app-pink-200: #fbcfe8;
+    --app-pink-700: #be185d;
+    --app-violet-50: #f5f3ff;
+    --app-violet-100: #ede9fe;
+    --app-violet-200: #ddd6fe;
+    --app-violet-700: #6d28d9;
+    --app-violet-800: #5b21b6;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --app-ink: #e8edf4;
+    --app-surface: #0b111c;
+    --app-line: #29374a;
+    --app-white: #121d2b;
+    --app-slate-50: #111a27;
+    --app-slate-100: #192536;
+    --app-slate-200: #29374a;
+    --app-slate-300: #3c4c62;
+    --app-slate-400: #8493a7;
+    --app-slate-500: #a4b0bf;
+    --app-slate-600: #c1cad5;
+    --app-slate-700: #d5dce5;
+    --app-slate-800: #e7ebf0;
+    --app-slate-900: #f4f6f8;
+    --app-brand-50: #14251f;
+    --app-brand-100: #193329;
+    --app-brand-200: #244b3a;
+    --app-brand-300: #2f6d50;
+    --app-brand-400: #53b88b;
+    --app-brand-500: #42a77c;
+    --app-brand-600: #047857;
+    --app-brand-700: #9bd8bb;
+    --app-brand-800: #b8e4cf;
+    --app-brand-900: #d7f0e2;
+    --app-red-50: #351d27;
+    --app-red-100: #48222b;
+    --app-red-200: #61303a;
+    --app-red-400: #fb7185;
+    --app-red-500: #fb7185;
+    --app-red-600: #f87171;
+    --app-red-700: #fda4af;
+    --app-red-800: #fecdd3;
+    --app-red-900: #ffe4e6;
+    --app-amber-50: #392b12;
+    --app-amber-100: #483515;
+    --app-amber-200: #614719;
+    --app-amber-400: #fbbf24;
+    --app-amber-500: #fbbf24;
+    --app-amber-600: #fbbf24;
+    --app-amber-700: #fcd34d;
+    --app-amber-800: #fde68a;
+    --app-amber-900: #fef3c7;
+    --app-sky-50: #102a3b;
+    --app-sky-100: #15364b;
+    --app-sky-200: #1a4964;
+    --app-sky-600: #38bdf8;
+    --app-sky-700: #7dd3fc;
+    --app-sky-800: #bae6fd;
+    --app-blue-50: #172a46;
+    --app-blue-200: #294d7b;
+    --app-blue-700: #93c5fd;
+    --app-emerald-50: #102c25;
+    --app-emerald-100: #123b2e;
+    --app-indigo-50: #211f43;
+    --app-indigo-200: #39366b;
+    --app-indigo-700: #a5b4fc;
+    --app-pink-50: #3c1e35;
+    --app-pink-200: #632f55;
+    --app-pink-700: #f9a8d4;
+    --app-violet-50: #2b2045;
+    --app-violet-100: #382657;
+    --app-violet-200: #4a3372;
+    --app-violet-700: #c4b5fd;
+    --app-violet-800: #ddd6fe;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+}
+
 @theme inline {
   --font-sans: var(--font-jakarta), var(--font-bengali), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-@layer base {
-  html {
-    color-scheme: light;
-  }
+:root[data-theme="dark"] .text-white {
+  color: #ffffff;
+}
 
+:root[data-theme="dark"] .bg-ink {
+  background-color: #263548;
+}
+
+:root[data-theme="dark"] .hover\:bg-navy-700:hover {
+  background-color: #33485f;
+}
+
+:root[data-theme="dark"] .border-ink {
+  border-color: #40536a;
+}
+
+:root[data-theme="dark"] .bg-brand-700 {
+  background-color: #087354;
+}
+
+:root[data-theme="dark"] .bg-brand-800 {
+  background-color: #075b46;
+}
+
+:root[data-theme="dark"] .hover\:bg-brand-700:hover {
+  background-color: #075b46;
+}
+
+:root[data-theme="dark"] .hover\:bg-brand-800:hover {
+  background-color: #064a3b;
+}
+
+:root[data-theme="dark"] .bg-red-600 {
+  background-color: #a83242;
+}
+
+:root[data-theme="dark"] .bg-red-700 {
+  background-color: #8d2937;
+}
+
+:root[data-theme="dark"] .hover\:bg-red-700:hover {
+  background-color: #78232f;
+}
+
+:root[data-theme="dark"] .sales-accent-bg {
+  background-color: #065f46;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .sales-accent-bg:hover {
+  background-color: #087354;
+}
+
+:root[data-theme="dark"] .dashboard-hero {
+  border: 1px solid rgb(226 232 240 / 0.1);
+  background: linear-gradient(118deg, #101b29 0%, #142832 56%, #18342f 100%);
+  box-shadow: 0 24px 60px -34px rgb(3 10 18 / 0.9);
+}
+
+:root[data-theme="dark"] .dashboard-hero-date {
+  border-color: rgb(203 213 225 / 0.18);
+  background: rgb(15 23 42 / 0.48);
+  color: #e4d7b4;
+}
+
+:root[data-theme="dark"] .dashboard-hero-greeting,
+:root[data-theme="dark"] .dashboard-hero-icon {
+  color: #d6bd82;
+}
+
+:root[data-theme="dark"] .dashboard-hero-title,
+:root[data-theme="dark"] .dashboard-hero-panel-title,
+:root[data-theme="dark"] .dashboard-hero .text-white {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .dashboard-hero-muted {
+  color: #c3ced8;
+}
+
+:root[data-theme="dark"] .dashboard-hero-soft {
+  color: #9baaba;
+}
+
+:root[data-theme="dark"] .dashboard-hero-panel {
+  border-color: rgb(203 213 225 / 0.14);
+  background: rgb(7 13 22 / 0.45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+:root[data-theme="dark"] .dashboard-hero-panel > div + div {
+  border-color: rgb(203 213 225 / 0.12);
+}
+
+:root[data-theme="dark"] .dashboard-hero-secondary {
+  border-color: rgb(226 232 240 / 0.2);
+  background: rgb(255 255 255 / 0.07);
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .dashboard-hero-secondary:hover {
+  border-color: rgb(226 232 240 / 0.3);
+  background: rgb(255 255 255 / 0.12);
+}
+
+@layer base {
   body {
     background: var(--color-surface);
     color: var(--color-ink);

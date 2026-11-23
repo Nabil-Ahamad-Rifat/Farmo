@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getSession, isOwner } from '@/lib/auth/session';
 import { db } from '@/lib/db';
-import { addDaysIso, daysBetween, farmToday } from '@farm/business-logic';
+import { addDaysIso, daysBetween, farmToday, monthBounds, shiftMonth } from '@farm/business-logic';
 import { listCustomersWithBalances } from '@/lib/receivables';
 import { listFeed, listSuppliersWithBalances } from '@/lib/payables';
 import { loadFinanceData, summaryFor } from '@/lib/finance';
@@ -13,11 +13,26 @@ import { PaymentStatusPill, CustomerTypeBadge, tk, fmtDate } from '@/components/
 import CollectButton from '@/components/sales/CollectButton';
 import IncomeCostChart from '@/components/IncomeCostChart';
 import { StatusBadge } from '@/components/animals/shared';
-import { Card, CardHeader, PageHeader } from '@/components/ui/Card';
+import { Card, CardHeader } from '@/components/ui/Card';
 import { ButtonLink } from '@/components/ui/Button';
 import { StatCard } from '@/components/ui/StatCard';
 import { EmptyState } from '@/components/ui/Empty';
-import { Users, Wheat, ArrowRight, TrendingUp, Banknote, HandCoins, Phone, Store, AlertTriangle, PawPrint, ShoppingCart } from 'lucide-react';
+import { Users, Wheat, ArrowRight, ArrowDownRight, ArrowUpRight, TrendingUp, Banknote, HandCoins, Phone, Store, AlertTriangle, PawPrint, ShoppingCart, CalendarDays, Sprout, CheckCircle2, Minus } from 'lucide-react';
+
+function PeriodChange({ current, previous }: { current: number; previous: number }) {
+  const difference = current - previous;
+  const Icon = difference > 0 ? ArrowUpRight : difference < 0 ? ArrowDownRight : Minus;
+  const tone = difference > 0 ? 'text-emerald-700' : difference < 0 ? 'text-red-600' : 'text-slate-500';
+  const amount = `${difference > 0 ? '+' : difference < 0 ? '−' : ''}${tk(Math.abs(difference))}`;
+
+  return (
+    <span className={`inline-flex items-center gap-0.5 whitespace-nowrap font-semibold ${tone}`} aria-label={`${amount} compared with the same days last month`} title="Compared with the same number of days last month">
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {amount}
+      <span className="ml-0.5 font-normal text-slate-400">vs last month</span>
+    </span>
+  );
+}
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -71,6 +86,16 @@ export default async function DashboardPage() {
 
   // This month so far: the same numbers as the Revenue Portal.
   const month = money && summaryFor(money, monthStart, today, now);
+  const previousMonth = (() => {
+    if (!money) return null;
+    const previousKey = shiftMonth(today.slice(0, 7), -1);
+    const { start, end } = monthBounds(previousKey);
+    const elapsedDays = daysBetween(monthStart, today).length;
+    const lastDay = Math.min(elapsedDays, end.getUTCDate());
+    const from = start.toISOString().slice(0, 10);
+    const to = addDaysIso(from + 'T12:00:00Z', lastDay - 1);
+    return summaryFor(money, from, to, now);
+  })();
   const activeEmployeeCount = workers.filter((w) => w.status !== 'left').length;
   const totalRemainingFeed = feedBatches.reduce((acc, f) => acc + f.remainingQuantity, 0);
   const totalFeedValue = feedBatches.reduce((acc, f) => acc + f.remainingQuantity * f.unitPrice, 0);
@@ -93,6 +118,14 @@ export default async function DashboardPage() {
     const h = (now.getUTCHours() + 6) % 24;
     return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   })();
+  const firstName = session.name.trim().split(/\s+/)[0] || 'there';
+  const displayDate = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Dhaka',
+  }).format(now);
   const costRows = !month ? [] : [
     { label: 'Feed bought', value: month.profit.feed, href: '/dashboard/feed' },
     { label: "Workers' pay earned", value: month.profit.labour + month.profit.writtenOff, href: '/dashboard/employees' },
@@ -102,27 +135,75 @@ export default async function DashboardPage() {
   const maxCost = Math.max(1, ...costRows.map((r) => r.value));
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow={greeting}
-        title="Farm overview"
-        subtitle={owner ? 'What needs attention today and how this month is going.' : 'What needs attention today.'}
-        actions={
-          <>
-            {owner && (
-              <ButtonLink href="/dashboard/revenue" variant="secondary">
-                <TrendingUp className="h-4 w-4" aria-hidden="true" /> Revenue Portal
+    <div className="space-y-7">
+      <section className="dashboard-hero relative isolate overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0b3025] via-[#104a38] to-[#0b1220] px-5 py-6 text-white shadow-[0_24px_60px_-28px_rgba(4,47,37,0.65)] sm:px-8 sm:py-8">
+        <div className="pointer-events-none absolute -right-20 -top-32 z-0 h-80 w-80 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -right-4 -top-16 z-0 h-52 w-52 rounded-full border border-white/[0.07]" />
+        <div className="relative z-10 grid gap-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)] lg:items-center">
+          <div className="min-w-0">
+            <p className="dashboard-hero-date inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-emerald-100">
+              <CalendarDays className="dashboard-hero-icon h-3.5 w-3.5" aria-hidden="true" />
+              {displayDate}
+            </p>
+            <p className="dashboard-hero-greeting mt-5 text-sm font-semibold tracking-wide text-emerald-200">{greeting}, {firstName}</p>
+            <h1 className="dashboard-hero-title mt-1 text-3xl font-bold tracking-tight text-white sm:text-4xl">Your farm, at a glance.</h1>
+            <p className="dashboard-hero-muted mt-2 max-w-xl text-sm leading-6 text-slate-200 sm:text-base">
+              {owner
+                ? 'A clear view of today’s priorities and how your farm is performing this month.'
+                : 'A clear view of today’s priorities and the daily work ahead.'}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <ButtonLink href="/dashboard/sales" variant="brand" className="border border-white/10 shadow-lg shadow-black/15">
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" /> Record a sale
               </ButtonLink>
-            )}
-            <ButtonLink href="/dashboard/sales">
-              <ShoppingCart className="h-4 w-4" aria-hidden="true" /> Record sale
-            </ButtonLink>
-          </>
-        }
-      />
+              {owner && (
+                <ButtonLink href="/dashboard/revenue" variant="secondary" className="dashboard-hero-secondary border-white/20 bg-white/10 text-white shadow-none hover:border-white/30 hover:bg-white/15">
+                  <TrendingUp className="h-4 w-4" aria-hidden="true" /> View finances
+                </ButtonLink>
+              )}
+            </div>
+          </div>
 
-      {/* This month */}
-      <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${month ? 'lg:grid-cols-4' : ''}`}>
+          <div className="dashboard-hero-panel rounded-2xl border border-white/15 bg-white/[0.08] p-4 shadow-lg shadow-black/10 backdrop-blur-sm sm:p-5">
+            <div className="dashboard-hero-panel-title flex items-center gap-2 text-sm font-semibold text-white">
+              <Sprout className="dashboard-hero-icon h-4 w-4 text-emerald-200" aria-hidden="true" />
+              Today on your farm
+            </div>
+            <div className="mt-4 divide-y divide-white/10">
+              <div className="flex items-center justify-between gap-4 py-3 first:pt-0">
+                <span className="dashboard-hero-muted text-sm text-slate-200">Active herd</span>
+                <span className="text-sm font-semibold tabular-nums text-white">{activeCowsCount} <span className="dashboard-hero-soft font-normal text-slate-300">/ {cowCount}</span></span>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <span className="dashboard-hero-muted text-sm text-slate-200">Upcoming animal care</span>
+                <span className="text-sm font-semibold tabular-nums text-white">{animalsDue.length} due</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3 last:pb-0">
+                <span className="dashboard-hero-muted text-sm text-slate-200">Feed stock</span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                  {feedRunningOut.length > 0 ? (
+                    <><AlertTriangle className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" /> Needs attention</>
+                  ) : totalRemainingFeed <= 0 ? (
+                    'Not recorded'
+                  ) : (
+                    <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" /> On track</>
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Financial overview" className="space-y-3">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">At a glance</p>
+            <h2 className="mt-0.5 text-lg font-bold tracking-tight text-ink">This month</h2>
+          </div>
+          <span className="hidden text-xs font-medium text-slate-500 sm:block">Updated with your latest records</span>
+        </div>
+        <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${month ? 'lg:grid-cols-4' : ''}`}>
         {month && (
           <>
             <StatCard
@@ -130,35 +211,60 @@ export default async function DashboardPage() {
               value={signed(month.profit.profit)}
               Icon={TrendingUp}
               tone={month.profit.profit < 0 ? 'danger' : 'brand'}
-              hint={`Sales ${tk(month.profit.salesMade)} · costs ${tk(month.profit.costs)}`}
+              hint={(
+                <>
+                  <span>Sales {tk(month.profit.salesMade)} · costs {tk(month.profit.costs)}</span>
+                  {previousMonth && <span className="ml-1 shrink-0 border-l border-line pl-2"><PeriodChange current={month.profit.profit} previous={previousMonth.profit.profit} /></span>}
+                </>
+              )}
               href="/dashboard/revenue"
             />
-            <StatCard label="Received this month" value={tk(month.cash.moneyIn)} Icon={Banknote} tone="brand" hint={`Paid out ${tk(month.cash.moneyOut)}`} href="/dashboard/revenue" />
+            <StatCard
+              label="Received this month"
+              value={tk(month.cash.moneyIn)}
+              Icon={Banknote}
+              tone="brand"
+              hint={(
+                <>
+                  <span>Paid out {tk(month.cash.moneyOut)}</span>
+                  {previousMonth && <span className="ml-1 shrink-0 border-l border-line pl-2"><PeriodChange current={month.cash.moneyIn} previous={previousMonth.cash.moneyIn} /></span>}
+                </>
+              )}
+              href="/dashboard/revenue"
+            />
           </>
         )}
         <StatCard label="Customers owe you" value={tk(totalDue)} Icon={HandCoins} tone={totalDue > 0 ? 'danger' : 'neutral'} hint={`${owing.length} customer${owing.length === 1 ? '' : 's'}`} href="/dashboard/customers" />
         <StatCard label="You owe suppliers" value={tk(totalPayable)} Icon={Store} tone={totalPayable > 0 ? 'warning' : 'neutral'} hint={`${owedSuppliers.length} supplier${owedSuppliers.length === 1 ? '' : 's'}`} href="/dashboard/suppliers" />
-      </div>
+        </div>
+      </section>
 
       {/* Farm at a glance */}
-      <div className="grid grid-cols-3 divide-x divide-line rounded-card border border-line bg-white shadow-card">
+      <section className="space-y-3" aria-label="Farm resources">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">Your operation</p>
+        <h2 className="mt-0.5 text-lg font-bold tracking-tight text-ink">Farm resources</h2>
+      </div>
+      <div className="grid grid-cols-1 divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {[
           { label: 'Animals', value: String(cowCount), hint: `${activeCowsCount} in herd`, href: '/dashboard/cows', Icon: PawPrint },
           { label: 'Workers', value: String(activeEmployeeCount), hint: `${workers.length} in total`, href: '/dashboard/employees', Icon: Users },
           { label: 'Feed stock', value: `${totalRemainingFeed.toLocaleString('en-IN')} kg`, hint: `${tk(Math.round(totalFeedValue))} value`, href: '/dashboard/feed', Icon: Wheat },
         ].map((f) => (
-          <Link key={f.label} href={f.href} className="group flex items-center gap-3 px-4 py-4 transition-colors first:rounded-l-card last:rounded-r-card hover:bg-slate-50 sm:px-5">
-            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-control bg-slate-100 text-slate-600 sm:flex">
+          <Link key={f.label} href={f.href} className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-slate-50 sm:px-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700">
               <f.Icon className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{f.label}</p>
               <p className="truncate text-lg font-bold tabular-nums text-ink">{f.value}</p>
               <p className="truncate text-xs text-slate-500">{f.hint}</p>
             </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden="true" />
           </Link>
         ))}
       </div>
+      </section>
 
       {feedRunningOut.length > 0 && (
         <Link
@@ -258,7 +364,7 @@ export default async function DashboardPage() {
           {/* This month's costs */}
           <Card>
             <CardHeader title="This month's costs" subtitle={`${tk(month.profit.costs)} so far`} />
-            <ul className="space-y-4 px-5 py-5 sm:px-6">
+            <ul className="space-y-5 px-5 py-5 sm:px-6">
               {costRows.map((r) => (
                 <li key={r.label}>
                   <Link href={r.href} className="group block">
@@ -266,9 +372,10 @@ export default async function DashboardPage() {
                       <span className="text-slate-600 group-hover:text-ink">{r.label}</span>
                       <span className="font-semibold tabular-nums text-ink">{tk(r.value)}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-slate-100">
-                      <div className="h-1.5 rounded-full bg-slate-400 transition-colors group-hover:bg-ink" style={{ width: `${(r.value / maxCost) * 100}%` }} />
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-700 transition-[width,filter] group-hover:brightness-110" style={{ width: `${(r.value / maxCost) * 100}%` }} />
                     </div>
+                    <p className="mt-1 text-right text-[11px] font-medium tabular-nums text-slate-400">{Math.round((r.value / maxCost) * 100)}% of largest cost</p>
                   </Link>
                 </li>
               ))}

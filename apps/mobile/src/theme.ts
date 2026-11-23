@@ -9,6 +9,7 @@ export const colors = {
   brand700: '#065f46',
   navy800: '#131c2e',
   navy900: '#0b1220',
+  navy950: '#070c17',
   slate400: '#94a3b8',
   slate500: '#64748b',
   slate600: '#475569',

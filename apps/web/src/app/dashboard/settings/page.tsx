@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AlertTriangle, ShieldAlert, Trash2 } from 'lucide-react';
 import SalesDefaultsCard from '@/components/SalesDefaultsCard';
 import DataSyncCard from '@/components/settings/DataSyncCard';
+import { ThemePicker } from '@/components/ThemeControls';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -51,6 +52,14 @@ export default function SettingsPage() {
         <h1 className="text-2xl font-bold text-ink">Settings</h1>
         <p className="mt-1 text-sm text-slate-500">Farm preferences and your account.</p>
       </div>
+
+      <section className="flex flex-col gap-4 rounded-card border border-line bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-bold text-ink">Appearance</h2>
+          <p className="mt-1 text-sm text-slate-500">Choose light or dark mode, or follow your device setting.</p>
+        </div>
+        <ThemePicker />
+      </section>
 
       <SalesDefaultsCard />
 

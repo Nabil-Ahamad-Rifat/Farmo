@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { View, ScrollView, ActivityIndicator, Linking, Pressable } from 'react-native';
 import { router } from 'expo-router';
-import { Milk, UserCog, ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Milk, SunMoon, UserCog } from 'lucide-react-native';
 import { Text } from '@/src/components/ui/Text';
 import { API_URL, mobileApiClient } from '@/src/lib/apiClient';
 import { Button, Card, FormError, PageHeader, TextField, useToast } from '@/src/components/ui';
 import { DeleteAccountCard } from '@/src/components/DeleteAccountCard';
 import { DataSyncCard } from '@/src/components/settings/DataSyncCard';
+import { ThemePicker } from '@/src/components/settings/ThemePicker';
 import { cardShadow, colors } from '@/src/theme';
 import { useOwnerOnly } from '@/src/hooks/useOwnerOnly';
 
@@ -51,6 +52,19 @@ function SettingsScreenContent() {
   return (
     <ScrollView className="flex-1 bg-surface" contentContainerClassName="gap-5 p-4 pb-10" keyboardShouldPersistTaps="handled">
       <PageHeader title="Settings" subtitle="Farm preferences and your account." />
+
+      <Card className="gap-4">
+        <View className="flex-row items-start gap-3">
+          <View className="h-11 w-11 items-center justify-center rounded-card bg-brand-50">
+            <SunMoon size={20} color={colors.brand600} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-lg font-bold text-ink">Appearance</Text>
+            <Text className="text-sm text-slate-500">Choose light or dark mode, or follow your device setting.</Text>
+          </View>
+        </View>
+        <ThemePicker />
+      </Card>
 
       <Card className="gap-4">
         <View className="flex-row items-start gap-3">

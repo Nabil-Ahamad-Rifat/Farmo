@@ -13,15 +13,15 @@ export function BrandMark({ size = 32 }: { size?: number }) {
 }
 
 /** Farm name over "Farm Manager", shown in the navy top bar like the web's FarmBadge. */
-export function FarmBadge({ name }: { name: string }) {
+export function FarmBadge({ name, dark = true }: { name: string; dark?: boolean }) {
   return (
     <View className="flex-1 flex-row items-center gap-2.5">
       <BrandMark />
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-semibold text-white" numberOfLines={1}>
+        <Text className={`text-sm font-semibold ${dark ? 'text-white' : 'text-ink'}`} numberOfLines={1}>
           {name}
         </Text>
-        <Text className="text-[11px] text-slate-400">Farm Manager</Text>
+        <Text className={`text-[11px] ${dark ? 'text-slate-400' : 'text-slate-500'}`}>Farm Manager</Text>
       </View>
     </View>
   );
