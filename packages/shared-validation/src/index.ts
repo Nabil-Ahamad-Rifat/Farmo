@@ -284,6 +284,12 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8, 'Password must be at least 8 characters').max(200),
 });
 
+export const resetPasswordCodeSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email').max(255),
+  code: z.string().regex(/^\d{6}$/, 'Enter a valid 6-digit code'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(200),
+});
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required').max(200),
   newPassword: z.string().min(8, 'Password must be at least 8 characters').max(200),

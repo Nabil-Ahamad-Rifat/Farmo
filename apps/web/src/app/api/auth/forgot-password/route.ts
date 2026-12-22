@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { forgotPasswordSchema } from '@farm/shared-validation';
 import { db } from '@/lib/db';
-import { generateResetToken } from '@/lib/auth/reset-token';
+import { generateResetCode } from '@/lib/auth/reset-token';
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/rate-limit';
 import { mailConfigured, sendMail } from '@/lib/mail';
+
+const GENERIC_MESSAGE = 'If that email exists, a reset code has been sent.';
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,7 +21,7 @@ export async function POST(req: NextRequest) {
     const { email } = parsed.data;
 
     if (!(await checkRateLimit(`forgot-password-email:${email}`, 3, 15 * 60 * 1000))) {
-      return NextResponse.json({ message: 'If that email exists, a reset link has been sent.' });
+      return NextResponse.json({ message: GENERIC_MESSAGE });
     }
 
     const dev = process.env.NODE_ENV === 'development';
@@ -42,18 +44,18 @@ export async function POST(req: NextRequest) {
     // Always return success to avoid user enumeration attacks
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
-      return NextResponse.json({ message: 'If that email exists, a reset link has been sent.' });
+      return NextResponse.json({ message: GENERIC_MESSAGE });
     }
 
-    const token = await generateResetToken(email);
-    const resetUrl = `${appUrl}/reset-password?token=${token}`;
+    const { code, expiresAt } = await generateResetCode(email);
+    const resetUrl = `${appUrl}/forgot-password`;
 
-    const expires = new Date(Date.now() + 30 * 60 * 1000).toUTCString();
+    const expires = expiresAt.toUTCString();
     // Keep provider details out of the response; only surface a generic send failure.
     const sent = await sendMail({
       to: email,
       subject: 'Reset your Farm Manager password',
-      text: `Reset your Farm Manager password: ${resetUrl}\n\nThis link expires in 30 minutes (${expires}). If you didn't request this, you can ignore this email.`,
+      text: `Your Farm Manager password reset code is ${code}. Enter it at ${resetUrl} to choose a new password.\n\nThis code expires in 30 minutes (${expires}). If you didn't request this, you can ignore this email.`,
       html: `
           <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 16px">
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px">
@@ -63,29 +65,24 @@ export async function POST(req: NextRequest) {
               <span style="font-size:18px;font-weight:800;color:#0f172a">Farm Manager</span>
             </div>
             <h1 style="font-size:22px;font-weight:700;color:#0f172a;margin:0 0 8px">Reset your password</h1>
-            <p style="color:#64748b;margin:0 0 24px">Click the button below to set a new password. This link expires in 30 minutes.</p>
-            <a href="${resetUrl}" style="display:inline-block;background:#047857;color:white;font-weight:600;padding:12px 28px;border-radius:12px;text-decoration:none;font-size:14px">
-              Reset Password →
-            </a>
+            <p style="color:#64748b;margin:0 0 16px">Enter this code in Farm Manager to set a new password.</p>
+            <p style="display:inline-block;background:#f1f5f9;color:#0f172a;font-family:monospace;font-size:28px;font-weight:700;letter-spacing:8px;padding:12px 20px;border-radius:12px">${code}</p>
+            <p style="color:#64748b;margin:16px 0 24px">Open <a href="${resetUrl}" style="color:#047857">Farm Manager</a> and enter the code above.</p>
             <p style="color:#94a3b8;font-size:12px;margin-top:24px">If you didn't request this, you can ignore this email.</p>
-            <p style="color:#cbd5e1;font-size:11px;margin-top:4px">Link expires at ${expires}</p>
+            <p style="color:#cbd5e1;font-size:11px;margin-top:4px">Code expires at ${expires}</p>
           </div>
         `,
     });
     if (!sent) {
       if (dev) {
-        // No email service on the development machine: hand the link to the
-        // page so it can be used right away. A relative link, so it opens on
-        // whichever device asked (phone or computer). Never in production —
-        // there the link must only ever go to the account's own inbox.
-        console.log(`\n=== PASSWORD RESET LINK (dev mode) ===\n${resetUrl}\n======================================\n`);
-        return NextResponse.json({ message: 'Email is not set up on this computer.', devResetUrl: `/reset-password?token=${token}` });
+        console.log(`\n=== PASSWORD RESET CODE (dev mode) ===\n${code}\n======================================\n`);
+        return NextResponse.json({ message: 'Email is not set up on this computer.', devResetCode: code });
       }
       console.error('Password reset email was not accepted by the configured email service.');
       return NextResponse.json({ error: 'Password reset email could not be sent. Please try again later.' }, { status: 503 });
     }
 
-    return NextResponse.json({ message: 'If that email exists, a reset link has been sent.' });
+    return NextResponse.json({ message: GENERIC_MESSAGE });
   } catch (err: unknown) {
     console.error('Forgot password error:', err);
     return NextResponse.json({ error: 'Failed to process request' }, { status: 500 });

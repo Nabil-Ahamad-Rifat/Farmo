@@ -5,6 +5,7 @@ import {
   expenseSchema,
   feedUsageSchema,
   resetPasswordSchema,
+  resetPasswordCodeSchema,
   changePasswordSchema,
   logoutSchema,
   ranchSchema,
@@ -286,6 +287,8 @@ describe('security-hardening schemas', () => {
   it('reset password, logout, ranch and object ids', () => {
     expect(resetPasswordSchema.safeParse({ token: 't', newPassword: 'short' }).success).toBe(false);
     expect(resetPasswordSchema.safeParse({ token: 't', newPassword: 'longenough' }).success).toBe(true);
+    expect(resetPasswordCodeSchema.safeParse({ email: 'owner@farm.com', code: '123456', newPassword: 'longenough' }).success).toBe(true);
+    expect(resetPasswordCodeSchema.safeParse({ email: 'owner@farm.com', code: '12345', newPassword: 'longenough' }).success).toBe(false);
     expect(changePasswordSchema.safeParse({ currentPassword: 'old-password', newPassword: 'short' }).success).toBe(false);
     expect(changePasswordSchema.safeParse({ currentPassword: 'old-password', newPassword: 'new-password' }).success).toBe(true);
     expect(logoutSchema.safeParse({}).success).toBe(true);

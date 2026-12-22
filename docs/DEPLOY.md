@@ -251,7 +251,9 @@ paste করুন; `.env`-এর মতো quotation mark দেবেন ন�
   চাপুন। Verify শেষ হলে web বা phone app-এ ফিরে sign in করুন। Google-এর
   verified email দিয়ে signup-এ আলাদা code লাগে না।
 - SMTP/Resend ও production app URL configure করার পর web এবং phone—দুই জায়গা
-  থেকেই signup verification, resend, এবং password reset পরীক্ষা করুন।
+  থেকেই signup verification, resend, এবং password reset পরীক্ষা করুন। Password
+  reset-এ email-এ আসা 6-digit code app-এ লিখে নতুন password ও confirmation দিন;
+  code 30 মিনিটের মধ্যে ব্যবহার করতে হবে।
 - Cloudflare site-এর সামনে configure না করা পর্যন্ত `TRUST_CLOUDFLARE` ফাঁকা
   রাখুন।
 

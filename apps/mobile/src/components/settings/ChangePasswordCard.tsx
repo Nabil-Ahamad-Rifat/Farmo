@@ -83,7 +83,7 @@ export function ChangePasswordCard() {
       />
       <View className="flex-row justify-center gap-1">
         <Text className="text-sm text-slate-500">Forgot your current password?</Text>
-        <Link href="/(auth)/forgot-password" asChild>
+        <Link href="/more/forgot-password" asChild>
           <Pressable accessibilityRole="link">
             <Text className="text-sm font-semibold text-brand-700">Reset it</Text>
           </Pressable>

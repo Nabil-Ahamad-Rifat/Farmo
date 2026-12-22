@@ -1,26 +1,18 @@
-import { randomInt } from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import { mailConfigured, sendMail } from '@/lib/mail';
+import { createOneTimeCode, verifyOneTimeCode } from './one-time-code';
 
 const CODE_LIFETIME_MS = 60 * 60 * 1000;
 
 export async function createEmailVerificationCode() {
-  const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+  const { code, hash, expiresAt } = await createOneTimeCode(CODE_LIFETIME_MS);
   return {
     code,
-    tokenHash: await bcrypt.hash(code, 12),
-    expiresAt: new Date(Date.now() + CODE_LIFETIME_MS),
+    tokenHash: hash,
+    expiresAt,
   };
 }
 
-let dummyCodeHash: Promise<string> | undefined;
-
-export async function verifyEmailVerificationCode(code: string, codeHash?: string): Promise<boolean> {
-  if (codeHash && /^\$2[aby]\$\d{2}\$/.test(codeHash)) return bcrypt.compare(code, codeHash);
-  dummyCodeHash ??= bcrypt.hash('farmo-invalid-verification-code', 12);
-  await bcrypt.compare(code, await dummyCodeHash);
-  return false;
-}
+export const verifyEmailVerificationCode = verifyOneTimeCode;
 
 export function getEmailVerificationAppUrl(requestOrigin: string): string | null {
   if (process.env.NODE_ENV === 'development') return requestOrigin;
