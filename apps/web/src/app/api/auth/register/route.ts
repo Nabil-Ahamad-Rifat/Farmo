@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { hashPassword } from '@/lib/auth/password';
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/rate-limit';
 import {
-  createEmailVerificationToken,
+  createEmailVerificationCode,
   getEmailVerificationAppUrl,
   sendEmailVerification,
 } from '@/lib/auth/email-verification';
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     }
 
     const hashedPassword = await hashPassword(password);
-    const { token, tokenHash, expiresAt } = createEmailVerificationToken();
+    const { code, tokenHash, expiresAt } = await createEmailVerificationCode();
     await db.pendingRegistration.upsert({
       where: { email },
       create: {
@@ -64,26 +64,26 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const verificationUrl = `${appUrl}/verify-email?token=${token}`;
+    const verificationUrl = `${appUrl}/verify-email`;
     let sent: boolean;
     try {
-      sent = await sendEmailVerification(email, verificationUrl);
+      sent = await sendEmailVerification(email, code, verificationUrl);
     } catch (err) {
       console.error('Verification email delivery failed:', err);
       return NextResponse.json({ error: 'Verification email could not be sent. Please try again later.' }, { status: 503 });
     }
     if (sent) {
       return NextResponse.json(
-        { message: 'Check your email for a verification link. It expires in 1 hour.' },
+        { message: 'Check your email for a 6-digit verification code. It expires in 1 hour.' },
         { status: 202 }
       );
     }
 
     if (process.env.NODE_ENV === 'development') {
-      console.log(`\n=== EMAIL VERIFICATION LINK (dev mode) ===\n${verificationUrl}\n===========================================\n`);
+      console.log(`\n=== EMAIL VERIFICATION CODE (dev mode) ===\n${code}\n===========================================\n`);
       return NextResponse.json({
         message: 'Email is not configured on this development server.',
-        devVerificationUrl: `/verify-email?token=${token}`,
+        devVerificationCode: code,
       }, { status: 202 });
     }
 

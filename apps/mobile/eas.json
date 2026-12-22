@@ -8,9 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://localhost:3000",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "781934259790-33aejid85k5jr4fmee335775fcf5r4bn.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "781934259790-pegoj3fjjf5qdccdnunkts5jjkrq5hse.apps.googleusercontent.com"
+        "EXPO_PUBLIC_API_URL": "http://localhost:3000"
       },
       "channel": "development"
     },
@@ -22,9 +20,7 @@
       },
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://farmo-zlb3.vercel.app",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "781934259790-33aejid85k5jr4fmee335775fcf5r4bn.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "781934259790-pegoj3fjjf5qdccdnunkts5jjkrq5hse.apps.googleusercontent.com"
+        "EXPO_PUBLIC_API_URL": "https://farmo-zlb3.vercel.app"
       }
     },
     "production": {
@@ -34,9 +30,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://farmo-zlb3.vercel.app",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "781934259790-33aejid85k5jr4fmee335775fcf5r4bn.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "781934259790-pegoj3fjjf5qdccdnunkts5jjkrq5hse.apps.googleusercontent.com"
+        "EXPO_PUBLIC_API_URL": "https://farmo-zlb3.vercel.app"
       }
     }
   },

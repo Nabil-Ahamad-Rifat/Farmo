@@ -245,12 +245,11 @@ paste করুন; `.env`-এর মতো quotation mark দেবেন ন�
 - Resend হলে `RESEND_API_KEY`, `RESEND_FROM_EMAIL` এবং verified domain লাগবে।
 - Production-এ `NEXT_PUBLIC_APP_URL`-এ HTTPS website URL দিন। Email service বা
   app URL configure না থাকলে নতুন email/password registration verification
-  link পাঠাবে না এবং স্পষ্ট error দেবে।
+  code পাঠাবে না এবং স্পষ্ট error দেবে।
 - Deploy-এর পর registration পরীক্ষা করতে test email/password account তৈরি করুন।
-  Mailbox-এর link খুললে আগে **Verify email** চাপতে হবে; শুধু link খোলা account
-  activate করে না। Verify শেষ হলে web বা phone app-এ ফিরে sign in করুন।
-  Phone-এ signup করলে একই email link ফোনের browser-এ খুলে verify করে app-এ
-  ফিরে sign in করুন। Google-এর verified email দিয়ে signup-এ আলাদা link লাগে না।
+  Mailbox থেকে 6-digit code নিয়ে registration screen-এ লিখে **Verify email**
+  চাপুন। Verify শেষ হলে web বা phone app-এ ফিরে sign in করুন। Google-এর
+  verified email দিয়ে signup-এ আলাদা code লাগে না।
 - SMTP/Resend ও production app URL configure করার পর web এবং phone—দুই জায়গা
   থেকেই signup verification, resend, এবং password reset পরীক্ষা করুন।
 - Cloudflare site-এর সামনে configure না করা পর্যন্ত `TRUST_CLOUDFLARE` ফাঁকা

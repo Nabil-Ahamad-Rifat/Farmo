@@ -3,12 +3,12 @@ import { forgotPasswordSchema } from '@farm/shared-validation';
 import { db } from '@/lib/db';
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/rate-limit';
 import {
-  createEmailVerificationToken,
+  createEmailVerificationCode,
   getEmailVerificationAppUrl,
   sendEmailVerification,
 } from '@/lib/auth/email-verification';
 
-const GENERIC_RESPONSE = { message: 'If an account is awaiting verification, a new link will be sent.' };
+const GENERIC_RESPONSE = { message: 'If an account is awaiting verification, a new code will be sent.' };
 const RATE_LIMIT_WINDOW = 15 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
@@ -30,9 +30,9 @@ export async function POST(req: NextRequest) {
 
     const pending = await db.pendingRegistration.findUnique({
       where: { email },
-      select: { id: true, expiresAt: true, used: true },
+      select: { id: true, tokenHash: true, used: true },
     });
-    if (!pending || pending.used || pending.expiresAt <= new Date()) {
+    if (!pending || pending.used) {
       return NextResponse.json(GENERIC_RESPONSE);
     }
 
@@ -42,17 +42,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email verification is temporarily unavailable. Please try again later.' }, { status: 503 });
     }
 
-    const { token, tokenHash, expiresAt } = createEmailVerificationToken();
+    const { code, tokenHash, expiresAt } = await createEmailVerificationCode();
     const updated = await db.pendingRegistration.updateMany({
-      where: { id: pending.id, used: false, expiresAt: { gt: new Date() } },
+      where: { id: pending.id, tokenHash: pending.tokenHash, used: false },
       data: { tokenHash, expiresAt },
     });
     if (updated.count !== 1) return NextResponse.json(GENERIC_RESPONSE);
 
-    const verificationUrl = `${appUrl}/verify-email?token=${token}`;
+    const verificationUrl = `${appUrl}/verify-email`;
     let sent: boolean;
     try {
-      sent = await sendEmailVerification(email, verificationUrl);
+      sent = await sendEmailVerification(email, code, verificationUrl);
     } catch (err) {
       console.error('Verification email delivery failed:', err);
       return NextResponse.json({ error: 'Verification email could not be sent. Please try again later.' }, { status: 503 });
@@ -60,10 +60,10 @@ export async function POST(req: NextRequest) {
     if (sent) return NextResponse.json(GENERIC_RESPONSE);
 
     if (process.env.NODE_ENV === 'development') {
-      console.log(`\n=== EMAIL VERIFICATION LINK (dev mode) ===\n${verificationUrl}\n===========================================\n`);
+      console.log(`\n=== EMAIL VERIFICATION CODE (dev mode) ===\n${code}\n===========================================\n`);
       return NextResponse.json({
         ...GENERIC_RESPONSE,
-        devVerificationUrl: `/verify-email?token=${token}`,
+        devVerificationCode: code,
       });
     }
 

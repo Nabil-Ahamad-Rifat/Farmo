@@ -284,6 +284,11 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8, 'Password must be at least 8 characters').max(200),
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required').max(200),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(200),
+});
+
 /** Sign out: mobile sends its refresh token so it is revoked too. */
 export const logoutSchema = z.object({
   refreshToken: z.string().max(200).optional(),

@@ -20,8 +20,7 @@ interface AuthContextValue {
   refreshFarm: () => Promise<void>;
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string, tenantName?: string) => Promise<{ devVerificationUrl?: string }>;
-  signInWithGoogle: (idToken: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string, tenantName?: string) => Promise<{ devVerificationCode?: string }>;
   createRanch: (ranchName: string) => Promise<void>;
   deleteAccount: (password?: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -118,20 +117,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
 
     async signUp(name, email, password, tenantName) {
-      return mobileApiClient.post<{ devVerificationUrl?: string }>(
+      return mobileApiClient.post<{ devVerificationCode?: string }>(
         '/api/auth/register',
         { name, email, password, tenantName },
         'Could not start account registration'
       );
-    },
-
-    async signInWithGoogle(idToken) {
-      const session = await mobileApiClient.post<AuthSession>(
-        '/api/auth/google/mobile',
-        { idToken },
-        'Google sign-in failed'
-      );
-      persistSession(session);
     },
 
     async createRanch(ranchName) {

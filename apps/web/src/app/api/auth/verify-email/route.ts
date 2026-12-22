@@ -1,31 +1,38 @@
-import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/rate-limit';
+import { verifyEmailVerificationCode } from '@/lib/auth/email-verification';
 
 const verificationSchema = z.object({
-  token: z.string().regex(/^[a-f0-9]{64}$/),
+  email: z.string().trim().toLowerCase().email(),
+  code: z.string().regex(/^\d{6}$/),
 });
 
 export async function POST(req: NextRequest) {
-  if (!(await checkRateLimit(`verify-email:${getClientIp(req)}`, 10, 15 * 60 * 1000))) {
+  const ip = getClientIp(req);
+  if (!(await checkRateLimit(`verify-email:${ip}`, 10, 15 * 60 * 1000))) {
     return tooManyRequests('Too many verification attempts. Please try again later.');
   }
 
   const parsed = verificationSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'This verification link is invalid or has expired.' }, { status: 400 });
+    return NextResponse.json({ error: 'This verification code is invalid or has expired.' }, { status: 400 });
   }
 
-  const tokenHash = createHash('sha256').update(parsed.data.token).digest('hex');
+  const { email, code } = parsed.data;
+  if (!(await checkRateLimit(`verify-email-code:${email}`, 5, 15 * 60 * 1000))) {
+    return tooManyRequests('Too many verification attempts for this email. Please try again later.');
+  }
+
   try {
     const result = await db.$transaction(async (tx) => {
-      const pending = await tx.pendingRegistration.findUnique({ where: { tokenHash } });
-      if (!pending || pending.used || pending.expiresAt <= new Date()) return 'invalid';
+      const pending = await tx.pendingRegistration.findUnique({ where: { email } });
+      const validCode = await verifyEmailVerificationCode(code, pending?.tokenHash);
+      if (!pending || pending.used || pending.expiresAt <= new Date() || !validCode) return 'invalid';
 
       const claimed = await tx.pendingRegistration.updateMany({
-        where: { id: pending.id, tokenHash, used: false, expiresAt: { gt: new Date() } },
+        where: { id: pending.id, tokenHash: pending.tokenHash, used: false, expiresAt: { gt: new Date() } },
         data: { used: true, expiresAt: new Date() },
       });
       if (claimed.count !== 1) return 'invalid';
@@ -50,7 +57,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (result === 'invalid') {
-      return NextResponse.json({ error: 'This verification link is invalid or has expired. Request a new link to continue.' }, { status: 400 });
+      return NextResponse.json({ error: 'This verification code is invalid or has expired. Request a new code to continue.' }, { status: 400 });
     }
     if (result === 'existing') {
       return NextResponse.json({ error: 'An account already exists for this email. Please sign in instead.' }, { status: 409 });

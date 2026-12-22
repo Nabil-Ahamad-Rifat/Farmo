@@ -63,7 +63,7 @@ export function DeleteAccountCard() {
       <FormError message={error} />
       <TextField
         label="Confirm your password"
-        placeholder="Leave blank if you signed in with Google"
+        placeholder="Leave blank if your account has no password"
         secureTextEntry
         value={password}
         onChangeText={setPassword}

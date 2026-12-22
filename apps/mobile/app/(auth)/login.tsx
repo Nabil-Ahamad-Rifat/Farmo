@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { loginSchema } from '@farm/shared-validation';
 import { Text } from '@/src/components/ui/Text';
 import { useSession } from '@/src/context/AuthContext';
-import { GoogleSignInButton } from '@/src/components/GoogleSignInButton';
 import { Button, FormError, TextField } from '@/src/components/ui';
 import { AuthShell } from './_layout';
 
 export default function LoginScreen() {
   const { signIn } = useSession();
+  const { passwordChanged } = useLocalSearchParams<{ passwordChanged?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -39,20 +39,17 @@ export default function LoginScreen() {
       <Text className="mt-6 text-2xl font-bold tracking-tight text-ink">Welcome back</Text>
       <Text className="mt-1 text-sm text-slate-500">Sign in to your farm management account.</Text>
 
+      {passwordChanged === '1' ? (
+        <View className="mt-4 rounded-control border border-brand-200 bg-brand-50 px-3.5 py-3">
+          <Text className="text-sm font-medium text-brand-700">Password changed. Sign in with your new password.</Text>
+        </View>
+      ) : null}
+
       {error ? (
         <View className="mt-4">
           <FormError message={error} />
         </View>
       ) : null}
-
-      <View className="mt-6 gap-5">
-        <GoogleSignInButton onError={setError} />
-        <View className="flex-row items-center">
-          <View className="flex-1 border-t border-line" />
-          <Text className="mx-3 text-xs font-medium text-slate-500">or sign in with email</Text>
-          <View className="flex-1 border-t border-line" />
-        </View>
-      </View>
 
       <View className="mt-6 gap-4">
         <TextField
