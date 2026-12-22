@@ -111,7 +111,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const session = await mobileApiClient.post<AuthSession>(
         '/api/auth/login',
         { email, password },
-        'Invalid email or password'
+        'Sign-in service error. Please try again later.'
       );
       persistSession(session);
     },

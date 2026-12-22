@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { loginSchema } from '@farm/shared-validation';
 import { Text } from '@/src/components/ui/Text';
 import { useSession } from '@/src/context/AuthContext';
 import { Button, FormError, TextField } from '@/src/components/ui';
+import { colors } from '@/src/theme';
 import { AuthShell } from './_layout';
 
 export default function LoginScreen() {
@@ -12,6 +14,7 @@ export default function LoginScreen() {
   const { passwordChanged } = useLocalSearchParams<{ passwordChanged?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -70,7 +73,26 @@ export default function LoginScreen() {
               </Pressable>
             </Link>
           </View>
-          <TextField label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" onSubmitEditing={handleSubmit} />
+          <View>
+            <TextField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="••••••••"
+              secureTextEntry={!showPassword}
+              autoComplete="password"
+              onSubmitEditing={handleSubmit}
+              className="pr-12"
+            />
+            <Pressable
+              onPress={() => setShowPassword((visible) => !visible)}
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-2 top-7 h-11 w-10 items-center justify-center"
+            >
+              {showPassword ? <EyeOff size={18} color={colors.slate500} /> : <Eye size={18} color={colors.slate500} />}
+            </Pressable>
+          </View>
         </View>
 
         <Button label={loading ? 'Signing in...' : 'Continue to Dashboard'} size="lg" loading={loading} onPress={handleSubmit} className="mt-2" />
