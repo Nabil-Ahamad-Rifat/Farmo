@@ -13,7 +13,7 @@ export function FieldLabel({ label }: { label: string }) {
   );
 }
 
-export function TextField({ label, hint, multiline, ...inputProps }: TextInputProps & { label: string; hint?: string }) {
+export function TextField({ label, hint, multiline, className, ...inputProps }: TextInputProps & { label: string; hint?: string }) {
   return (
     <View>
       <FieldLabel label={label} />
@@ -21,7 +21,7 @@ export function TextField({ label, hint, multiline, ...inputProps }: TextInputPr
         placeholderTextColor={colors.slate400}
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}
-        className={`rounded-control border border-line bg-white px-3.5 text-base text-ink ${multiline ? 'min-h-[76px] py-2.5' : 'h-11'}`}
+        className={`rounded-control border border-line bg-white px-3.5 text-base text-ink ${multiline ? 'min-h-[76px] py-2.5' : 'h-11'} ${className ?? ''}`}
         {...inputProps}
       />
       {hint ? <Text className="mt-1 text-xs text-slate-500">{hint}</Text> : null}

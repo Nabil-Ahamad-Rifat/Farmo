@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Link } from 'expo-router';
-import { CheckCircle2 } from 'lucide-react-native';
+import { CheckCircle2, Eye, EyeOff } from 'lucide-react-native';
 import { registerSchema } from '@farm/shared-validation';
 import { Text } from '@/src/components/ui/Text';
 import { useSession } from '@/src/context/AuthContext';
@@ -15,6 +15,7 @@ export default function RegisterScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [tenantName, setTenantName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -169,7 +170,25 @@ export default function RegisterScreen() {
           autoComplete="email"
           keyboardType="email-address"
         />
-        <TextField label="Password" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry autoComplete="new-password" />
+        <View>
+          <TextField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="At least 8 characters"
+            secureTextEntry={!showPassword}
+            autoComplete="new-password"
+            className="pr-12"
+          />
+          <Pressable
+            onPress={() => setShowPassword((visible) => !visible)}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            className="absolute right-2 top-7 z-10 h-11 w-10 items-center justify-center"
+          >
+            {showPassword ? <EyeOff size={18} color={colors.slate500} /> : <Eye size={18} color={colors.slate500} />}
+          </Pressable>
+        </View>
         <TextField label="Farm name" value={tenantName} onChangeText={setTenantName} placeholder="e.g. Amdad Dairy Farm" autoCapitalize="words" />
 
         <Button

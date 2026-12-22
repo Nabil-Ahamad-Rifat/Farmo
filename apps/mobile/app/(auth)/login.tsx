@@ -88,7 +88,7 @@ export default function LoginScreen() {
               onPress={() => setShowPassword((visible) => !visible)}
               accessibilityRole="button"
               accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-2 top-7 h-11 w-10 items-center justify-center"
+              className="absolute right-2 top-7 z-10 h-11 w-10 items-center justify-center"
             >
               {showPassword ? <EyeOff size={18} color={colors.slate500} /> : <Eye size={18} color={colors.slate500} />}
             </Pressable>
